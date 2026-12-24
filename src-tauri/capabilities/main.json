@@ -1,0 +1,26 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "All that the page can ask of the app: the commands in build.rs, and listening for tray-refresh.",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-run-ccusage",
+    "allow-ccusage-version",
+    "allow-read-user-configs",
+    "allow-write-config",
+    "allow-read-settings",
+    "allow-write-settings",
+    "allow-set-settings-aside",
+    "allow-history-notice",
+    "allow-load-history",
+    "allow-save-history",
+    "allow-clear-history",
+    "allow-set-tray",
+    "allow-notify",
+    "allow-get-autostart",
+    "allow-set-autostart",
+    "allow-quit"
+  ]
+}

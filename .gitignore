@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-server/
+test-results/
+playwright-report/
+dist-app/
+src-tauri/target/
+release/

@@ -18,7 +18,7 @@ Windows may say "Windows protected your PC" and "Unknown publisher". That is bec
 
 **Only continue if you downloaded it from the official page above.** If you got the file any other way, delete it. To continue, select **More info**, then **Run anyway**.
 
-### Useful settings
+### Settings only the app has
 
 - **Keep running in the tray:** closing the window hides Promptometer next to the clock, where it keeps updating every 5 minutes. When this is off, closing the window quits.
 - **Start with Windows:** opens Promptometer when you sign in.
@@ -26,7 +26,7 @@ Windows may say "Windows protected your PC" and "Unknown publisher". That is bec
 
 ### Uninstall
 
-Use Windows Settings, under Apps. Your saved history is kept in the data folder below. To remove it too, tick "Also delete my saved usage history and settings" when you uninstall.
+Use Windows Settings, under Apps. Your saved history is kept in the data folder below. To remove it too, tick "Also delete my saved usage history and settings" when you uninstall. The web version uses the same history.
 
 ## Good to know
 
@@ -36,7 +36,7 @@ Use Windows Settings, under Apps. Your saved history is kept in the data folder 
 - **"No price"** means the price list does not include that model yet.
 - **Projects and Blocks** are available for Claude only.
 
-Data folder: `%APPDATA%\ai-usage-dashboard`
+Data folder: `%APPDATA%\ai-usage-dashboard` on Windows, `~/Library/Application Support/ai-usage-dashboard` on macOS, `~/.local/share/ai-usage-dashboard` on Linux. The app and the web version share it.
 
 ### Check your download
 
@@ -48,8 +48,36 @@ Get-FileHash .\Promptometer_0.1.0_x64-setup.exe
 
 It should show `B8CA28FA2D98F0B54A87AA72E285D8CF81DA2F7CA3E3933C3608B20BD04A559B`.
 
+## For developers
+
+### Web version
+
+Runs in your browser on Windows, macOS and Linux. You need [Node.js](https://nodejs.org) 22.18 or later.
+
+```
+npm install
+npm start
+```
+
+Keep the terminal open while you use it, and press Ctrl+C to stop. The page is only reachable from your own device. Set `AUD_PORT` to choose the port, or run `npm start -- --no-open` to skip opening the browser.
+
+### Windows app
+
+Built with [Tauri](https://v2.tauri.app/start/prerequisites/), which needs Rust and the Microsoft C++ Build Tools. `npm run build:installer` makes the installer in `src-tauri/target/release/bundle/nsis`.
+
+### Commands
+
+| Command | Does |
+|---|---|
+| `npm test` | Unit tests |
+| `npm run typecheck` | Type check |
+| `npm run build` then `npm run e2e` | Browser tests, using installed Chrome and invented data |
+| `npm run build:app` | Builds the app's page to `dist-app/`; `npm run build:installer` runs this itself |
+
+Shared logic is in `core/`, the web server in `server/`, the Windows side in `src-tauri/` and the page in `src/`.
+
 ## Copyright
 
-Copyright © 2026 Arif Ahmed Nowfel. All rights reserved. You may download and use Promptometer for free. Its source code is not public, and you may not copy, change or redistribute the app without permission.
+Copyright © 2026 Arif Ahmed Nowfel. All rights reserved. You may download and use Promptometer for free. The source code is here for you to read, but you may not reuse, change or redistribute it or the app without permission.
 
 Promptometer includes [ccusage](https://github.com/ccusage/ccusage) (MIT licence) and other open-source software. Those parts keep their own licences, listed in `LICENSES.txt` in the folder where Promptometer is installed.

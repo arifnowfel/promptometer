@@ -1,0 +1,39 @@
+[package]
+name = "promptometer"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+
+[dependencies]
+# Without: compression (the installer packs the page better), dynamic-acl (permissions are fixed),
+# common-controls-v6 (no native dialogs), and Linux parts
+tauri = { version = "2.13.1", default-features = false, features = ["wry", "tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
+sha2 = "0.11"
+# The version Tauri uses, so it is not compiled twice
+windows = { version = "0.62", features = [
+  "Data_Xml_Dom",
+  "Foundation",
+  "UI_Notifications",
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_JobObjects",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", default-features = false , features = [] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

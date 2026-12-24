@@ -1,0 +1,64 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Promptometer",
+  "version": "../package.json",
+  "identifier": "com.promptometer.app",
+  "build": {
+    "beforeBuildCommand": "npm run build:app",
+    "frontendDist": "../dist-app",
+    "removeUnusedCommands": true
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "Promptometer",
+        "width": 1360,
+        "height": 860,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "center": true,
+        "preventOverflow": true
+      }
+    ],
+    "security": {
+      "capabilities": ["main"],
+      "csp": {
+        "default-src": "'self'",
+        "connect-src": "ipc: http://ipc.localhost",
+        "img-src": "'self' data: blob:",
+        "style-src-attr": "'unsafe-inline'",
+        "object-src": "'none'",
+        "frame-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'none'",
+        "frame-ancestors": "'none'"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Arif Ahmed Nowfel",
+    "copyright": "Copyright © 2026 Arif Ahmed Nowfel",
+    "category": "DeveloperTool",
+    "shortDescription": "See what your AI coding agents use and cost.",
+    "icon": ["icons/icon.ico"],
+    "resources": {
+      "../node_modules/@ccusage/ccusage-win32-x64/bin/ccusage.exe": "ccusage.exe",
+      "gen/LICENSES.txt": "LICENSES.txt"
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
+      "nsis": {
+        "installMode": "currentUser",
+        "compression": "lzma",
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "installer.nsh",
+        "languages": ["English"],
+        "customLanguageFiles": { "English": "installer-english.nsh" }
+      }
+    }
+  }
+}
