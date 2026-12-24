@@ -8,6 +8,7 @@ mod files;
 mod history;
 #[cfg(test)]
 mod testing;
+mod updates;
 
 fn main() {
     let context = tauri::generate_context!();
@@ -17,6 +18,8 @@ fn main() {
     let result = tauri::Builder::default()
         .manage(commands::AppState::new(files::data_dir()))
         .manage(desktop::Tray::default())
+        .manage(updates::Found::default())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             commands::run_ccusage,
             commands::ccusage_version,
@@ -34,6 +37,8 @@ fn main() {
             desktop::get_autostart,
             desktop::set_autostart,
             desktop::quit,
+            updates::check_update,
+            updates::install_update,
         ])
         .setup(move |app| {
             if let Err(error) = desktop::open_window(app.handle()) {

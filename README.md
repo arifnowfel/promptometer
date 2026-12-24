@@ -24,6 +24,10 @@ Windows may say "Windows protected your PC" and "Unknown publisher". That is bec
 - **Start with Windows:** opens Promptometer when you sign in.
 - **Budget alerts:** if you set a monthly budget, Windows notifies you once at 80% and once at 100% each month (again if you change the budget), while Promptometer is running.
 
+### Updates
+
+Promptometer looks for a new version when it starts and once a day, and shows a notice when there is one. Nothing is installed until you select **Update now**. Your history and settings are kept. Version 0.1.0 cannot do this yet, so install the newer version over it once.
+
 ### Uninstall
 
 Use Windows Settings, under Apps. Your saved history is kept in the data folder below. To remove it too, tick "Also delete my saved usage history and settings" when you uninstall. The web version uses the same history.
@@ -31,7 +35,7 @@ Use Windows Settings, under Apps. Your saved history is kept in the data folder 
 ## Good to know
 
 - **Costs are estimates** at pay-as-you-go API prices. If you have a subscription, your bill is different.
-- **It stays on your computer.** Your usage is never uploaded. Promptometer goes online only to download current model prices.
+- **It stays on your computer.** Your usage is never uploaded. Promptometer goes online only to download current model prices and, in the Windows app, to look for updates on GitHub.
 - **History is kept.** Agents delete old logs, so Promptometer saves daily totals, session IDs and project names (never conversations). Delete them any time in Settings.
 - **"No price"** means the price list does not include that model yet.
 - **Projects and Blocks** are available for Claude only.
@@ -40,13 +44,11 @@ Data folder: `%APPDATA%\ai-usage-dashboard` on Windows, `~/Library/Application S
 
 ### Check your download
 
-To make sure version 0.1.0 is unchanged, run this in PowerShell in your Downloads folder:
+To make sure the installer is unchanged, run this in PowerShell in your Downloads folder and compare the result with the SHA-256 code on the release page:
 
 ```
-Get-FileHash .\Promptometer_0.1.0_x64-setup.exe
+Get-FileHash .\Promptometer_*_x64-setup.exe
 ```
-
-It should show `B8CA28FA2D98F0B54A87AA72E285D8CF81DA2F7CA3E3933C3608B20BD04A559B`.
 
 ## For developers
 
@@ -63,7 +65,7 @@ Keep the terminal open while you use it, and press Ctrl+C to stop. The page is o
 
 ### Windows app
 
-Built with [Tauri](https://v2.tauri.app/start/prerequisites/), which needs Rust and the Microsoft C++ Build Tools. `npm run build:installer` makes the installer in `src-tauri/target/release/bundle/nsis`.
+Built with [Tauri](https://v2.tauri.app/start/prerequisites/), which needs Rust and the Microsoft C++ Build Tools. `npm run build:installer` makes the installer in `src-tauri/target/release/bundle/nsis`. Copies you build yourself still look for updates of the official version; change `plugins.updater` in `src-tauri/tauri.conf.json` if you publish your own.
 
 ### Commands
 
@@ -76,8 +78,8 @@ Built with [Tauri](https://v2.tauri.app/start/prerequisites/), which needs Rust 
 
 Shared logic is in `core/`, the web server in `server/`, the Windows side in `src-tauri/` and the page in `src/`.
 
-## Copyright
+## Licence
 
-Copyright © 2026 Arif Ahmed Nowfel. All rights reserved. You may download and use Promptometer for free. The source code is here for you to read, but you may not reuse, change or redistribute it or the app without permission.
+Copyright © 2026 Arif Ahmed Nowfel. Promptometer is open source under the [MIT licence](LICENSE).
 
 Promptometer includes [ccusage](https://github.com/ccusage/ccusage) (MIT licence) and other open-source software. Those parts keep their own licences, listed in `LICENSES.txt` in the folder where Promptometer is installed.

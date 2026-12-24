@@ -14,6 +14,7 @@ import { Sessions } from './pages/Sessions.tsx'
 import { Trends } from './pages/Trends.tsx'
 
 const DesktopTasks = import.meta.env.MODE === 'app' ? lazy(async () => ({ default: (await import('./desktop/Tasks.tsx')).Tasks })) : null
+const DesktopUpdate = import.meta.env.MODE === 'app' ? lazy(async () => ({ default: (await import('./desktop/UpdateNotice.tsx')).UpdateNotice })) : null
 
 export function App() {
   const { route, snapshot, reading, error } = useApp()
@@ -45,6 +46,7 @@ export function App() {
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
       <TopBar onSettings={() => setSettingsOpen(true)} />
       <main id="main" tabIndex={-1}>
+        {DesktopUpdate && <Suspense><DesktopUpdate /></Suspense>}
         <Notices />
         {empty || missing ? <Empty reading={reading} failed={failed} /> : (
           <>

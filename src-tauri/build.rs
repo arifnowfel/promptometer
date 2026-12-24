@@ -18,6 +18,8 @@ const COMMANDS: &[&str] = &[
     "get_autostart",
     "set_autostart",
     "quit",
+    "check_update",
+    "install_update",
 ];
 
 fn main() {

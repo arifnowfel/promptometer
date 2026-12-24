@@ -213,6 +213,8 @@ td.num { white-space: nowrap; }
 .notices { display: grid; gap: 8px; }
 .notice { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; background: var(--surface); border: 1px solid; border-left-width: 5px; border-radius: 4px; }
 .notice span, .notice strong { color: var(--text); }
+.notice.info { border-color: var(--accent); }
+.notice-buttons { display: flex; flex: none; gap: 8px; }
 .notice.warn { border-color: var(--warn); color: var(--warn); }
 .notice.bad { border-color: var(--bad); color: var(--bad); }
 
