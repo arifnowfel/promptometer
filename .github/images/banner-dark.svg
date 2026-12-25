@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" role="img" aria-label="Promptometer: see what your AI coding agents use and cost">
+<style>
+.m{transform-box:view-box;transform-origin:70px 0;animation:fill 1.6s cubic-bezier(.2,.7,.2,1) both}
+.b{transform-box:fill-box;transform-origin:50% 100%;animation:rise .9s cubic-bezier(.2,.7,.2,1) both}
+@keyframes fill{from{transform:scaleX(0)}}
+@keyframes rise{from{transform:scaleY(0)}}
+@media (prefers-reduced-motion:reduce){.m,.b{animation:none}}
+</style>
+<rect x="1" y="1" width="1198" height="338" rx="16" fill="#252321" stroke="#45413c" stroke-width="2"/>
+<rect x="70" y="62" width="104" height="104" rx="23" fill="#245646"/>
+<rect class="b" x="93" y="117" width="13" height="26" fill="#edebe8"/>
+<rect class="b" style="animation-delay:.15s" x="115.5" y="101" width="13" height="42" fill="#edebe8"/>
+<rect class="b" style="animation-delay:.3s" x="138" y="85" width="13" height="58" fill="#d9ac60"/>
+<text x="204" y="118" font-family="Bahnschrift,'DIN Alternate','Segoe UI',system-ui,sans-serif" font-size="68" font-weight="700" fill="#dedad3">Promptometer</text>
+<text x="207" y="161" font-family="'Segoe UI',system-ui,-apple-system,'Helvetica Neue',sans-serif" font-size="27" fill="#aca69d">See what your AI coding agents use and cost.</text>
+<g class="m"><rect x="70" y="236" width="560" height="26" fill="#ca6e2f"/><rect x="632" y="236" width="260" height="26" fill="#509cd3"/><rect x="894" y="236" width="150" height="26" fill="#b8961b"/><rect x="1046" y="236" width="84" height="26" fill="#34b59c"/></g>
+<g stroke="#aca69d" stroke-width="2" fill="none"><path d="M70 270v14"/><path d="M123 270v7"/><path d="M176 270v7"/><path d="M229 270v7"/><path d="M282 270v7"/><path d="M335 270v14"/><path d="M388 270v7"/><path d="M441 270v7"/><path d="M494 270v7"/><path d="M547 270v7"/><path d="M600 270v14"/><path d="M653 270v7"/><path d="M706 270v7"/><path d="M759 270v7"/><path d="M812 270v7"/><path d="M865 270v14"/><path d="M918 270v7"/><path d="M971 270v7"/><path d="M1024 270v7"/><path d="M1077 270v7"/><path d="M1130 270v14"/></g>
+</svg>
