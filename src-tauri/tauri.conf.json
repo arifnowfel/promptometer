@@ -16,8 +16,9 @@
         "title": "Promptometer",
         "width": 1360,
         "height": 860,
-        "minWidth": 1024,
-        "minHeight": 680,
+        "minWidth": 800,
+        "minHeight": 480,
+        "zoomHotkeysEnabled": true,
         "center": true,
         "preventOverflow": true
       }

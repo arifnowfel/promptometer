@@ -1,7 +1,7 @@
 import type { BlockRow, DailyRow, ModelUsage, ProjectDayRow, SessionRow } from '../shared/types.ts'
 
 type Json = Record<string, unknown>
-export interface ClaudeSession { id: string; firstActivity: string; project: string }
+export interface ClaudeSession { id: string; firstActivity: string | null; project: string }
 
 function wrong(field: string): never {
   throw new Error(`ccusage returned data in an unexpected format (${field}). Reinstall Promptometer to get a matching ccusage version.`)
@@ -21,6 +21,19 @@ function number(parent: Json, field: string): number {
   const value = parent[field]
   return typeof value === 'number' ? value : wrong(field)
 }
+function day(parent: Json, field: string): string {
+  const value = text(parent, field)
+  return isDay(value) ? value : wrong(field)
+}
+function time(parent: Json, field: string): string {
+  return timeOrNull(parent[field]) ?? wrong(field)
+}
+/** A missing or unreadable time must not cost the whole report. */
+function timeOrNull(value: unknown): string | null {
+  return isTime(value) ? value : null
+}
+export const isTime = (value: unknown): value is string => typeof value === 'string' && !Number.isNaN(Date.parse(value))
+export const isDay = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value) && isTime(value)
 
 function modelUsage(m: Json, model: string, cost: number): ModelUsage {
   const input = number(m, 'inputTokens')
@@ -54,11 +67,12 @@ function models(row: Json): ModelUsage[] {
 export function normaliseUsage(json: unknown): { daily: DailyRow[]; sessions: SessionRow[] } {
   const report = object(json, 'usage report')
   return {
-    daily: list(report, 'daily').flatMap(day => list(day, 'agents').map(row => ({
-      date: text(day, 'period'), agent: text(row, 'agent'), models: models(row), fromHistory: false,
+    daily: list(report, 'daily').flatMap(entry => list(entry, 'agents').map(row => ({
+      date: day(entry, 'period'), agent: text(row, 'agent'), models: models(row), fromHistory: false,
     }))),
     sessions: joinSessions(list(report, 'session').map(row => ({
-      id: text(row, 'period'), agent: text(row, 'agent'), lastActivity: text(object(row.metadata, 'metadata'), 'lastActivity'),
+      id: text(row, 'period'), agent: text(row, 'agent'),
+      lastActivity: timeOrNull((row.metadata as Json | undefined)?.lastActivity), // Gemini, Amp, Droid, Kimi and Goose have none
       firstActivity: null, project: null, models: models(row), fromHistory: false,
     }))),
   }
@@ -74,7 +88,7 @@ function joinSessions(rows: SessionRow[]): SessionRow[] {
       joined.set(key, row)
       continue
     }
-    if (row.lastActivity > other.lastActivity) other.lastActivity = row.lastActivity
+    if (row.lastActivity && row.lastActivity > (other.lastActivity ?? '')) other.lastActivity = row.lastActivity
     for (const m of row.models) {
       const same = other.models.find(o => o.model === m.model)
       if (!same) {
@@ -90,7 +104,7 @@ function joinSessions(rows: SessionRow[]): SessionRow[] {
 
 export function normaliseClaudeSessions(json: unknown): ClaudeSession[] {
   return list(object(json, 'session report'), 'sessions').map(row => ({
-    id: text(row, 'sessionId'), firstActivity: text(row, 'firstActivity'), project: text(row, 'projectPath'),
+    id: text(row, 'sessionId'), firstActivity: timeOrNull(row.firstActivity), project: text(row, 'projectPath'),
   }))
 }
 
@@ -100,7 +114,7 @@ export function normaliseProjects(json: unknown): ProjectDayRow[] {
   if (report.projects === undefined && Array.isArray(report.daily) && report.daily.length === 0) return []
   const projects = object(report.projects, 'projects')
   return Object.keys(projects).flatMap(project => list(projects, project).map(row => ({
-    date: text(row, 'date'), project, models: models(row), fromHistory: false,
+    date: day(row, 'date'), project, models: models(row), fromHistory: false,
   })))
 }
 
@@ -110,8 +124,8 @@ export function normaliseBlocks(json: unknown): BlockRow[] {
     const burn = b.burnRate ? object(b.burnRate, 'burnRate') : null
     const projection = b.projection ? object(b.projection, 'projection') : null
     return {
-      id: text(b, 'id'), start: text(b, 'startTime'), end: text(b, 'endTime'),
-      actualEnd: b.actualEndTime ? text(b, 'actualEndTime') : null,
+      id: text(b, 'id'), start: time(b, 'startTime'), end: time(b, 'endTime'),
+      actualEnd: timeOrNull(b.actualEndTime),
       active: b.isActive === true, models: Array.isArray(b.models) ? b.models.map(String) : wrong('models'),
       input: number(tokens, 'inputTokens'), output: number(tokens, 'outputTokens'),
       cacheCreate: number(tokens, 'cacheCreationInputTokens'), cacheRead: number(tokens, 'cacheReadInputTokens'),

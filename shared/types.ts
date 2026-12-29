@@ -21,7 +21,7 @@ export interface DailyRow extends Saved { date: string; agent: string; models: M
 export interface SessionRow extends Saved {
   id: string
   agent: string
-  lastActivity: string // ISO
+  lastActivity: string | null // ISO; ccusage gives none for some agents, such as Gemini
   firstActivity: string | null // Claude only
   project: string | null // Claude only
   models: ModelUsage[]

@@ -12,7 +12,7 @@ export const daily = (date: string, agent: string, ...models: ModelUsage[]): Dai
   ({ date, agent, models, fromHistory: false })
 export const projectDay = (date: string, project: string, ...models: ModelUsage[]): ProjectDayRow =>
   ({ date, project, models, fromHistory: false })
-export const session = (id: string, agent: string, lastActivity: string, ...models: ModelUsage[]): SessionRow =>
+export const session = (id: string, agent: string, lastActivity: string | null, ...models: ModelUsage[]): SessionRow =>
   ({ id, agent, lastActivity, firstActivity: null, project: null, models, fromHistory: false })
 export const block = (start: string, total: number, extra: Partial<BlockRow> = {}): BlockRow => ({
   id: start, start, end: new Date(Date.parse(start) + 5 * 3600_000).toISOString(), actualEnd: null, active: false,

@@ -20,5 +20,5 @@ export default defineConfig({
   timeout: 40_000,
   expect: { timeout: 15_000 },
   use: { baseURL: 'http://127.0.0.1:4450', channel: 'chrome', viewport: { width: 1280, height: 900 } },
-  webServer: [server(4450, 'normal'), server(4451, 'empty'), server(4452, 'error'), server(4453, 'single'), server(4454, 'normal', { FAKE_FAIL: 'usage' })],
+  webServer: [server(4450, 'normal'), server(4451, 'empty'), server(4452, 'error'), server(4453, 'single'), server(4454, 'normal', { FAKE_FAIL: 'usage' }), server(4455, 'undated')],
 })

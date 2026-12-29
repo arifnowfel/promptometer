@@ -12,7 +12,7 @@ import { buildInsights } from '../lib/insights.ts'
 import { addTotals, cacheShare, formatCost, formatTokens, formatUsd } from '../lib/money.ts'
 import { filterDaily } from '../lib/select.ts'
 import { BarList, NoUsage, UsageTrend, useOpenPeriod } from '../components/usage.tsx'
-import { Cost, dayLabel, limitPercent, metricFormat, metricOf, metricText, Panel, percent, rangeLabel, unpricedNote } from '../components/ui.tsx'
+import { Cost, dayLabel, limitPercent, metricFormat, metricOf, metricText, noPriceText, Panel, percent, rangeLabel, unpricedNote } from '../components/ui.tsx'
 
 export function Overview({ onSettings }: { onSettings(): void }) {
   const { snapshot, settings, route, link, range, askedRange, tz, now, theme, models, daily, agentDaily } = useApp()
@@ -69,7 +69,7 @@ export function Overview({ onSettings }: { onSettings(): void }) {
           <div className="halves wide-left">
             <ChartCard title="Heavy and light days" fileName="usage-calendar"
               caption={`${theme === 'dark' ? 'Brighter' : 'Darker'} squares are days with more ${metric === 'cost' ? 'cost' : 'tokens'}. Select one to see its sessions.${unpricedNote(total, metric)}`}
-              table={{ headers: ['Day', metric === 'cost' ? 'Estimated API cost' : 'Tokens'], rows: byDay.map((g) => [g.key, metric === 'cost' ? formatCost(g.totals) : g.totals.tokens]) }}>
+              table={{ headers: ['Day', metric === 'cost' ? 'Estimated API cost' : 'Tokens'], rows: byDay.map((g) => [g.key, metric === 'cost' ? formatCost(g.totals) : g.totals.tokens]) }} emptyText={noPriceText(total, metric)}>
               <CalendarHeatmap weekStart={weekStart} days={byDay.map((g) => ({ date: g.key, value: metricOf(g.totals, metric) }))}
                 format={metricFormat(metric)} theme={theme} onSelect={(date) => openPeriod(date, 'day')} />
             </ChartCard>
@@ -133,6 +133,8 @@ function Readings({ onSettings }: { onSettings(): void }) {
   const todayTotals = addTotals(groupByAgent(filterDaily(agentDaily, { from: today, to: today }, null)).map((g) => g.totals))
   const month = monthForecast(snapshot.daily, now, tz, settings.monthlyBudget)
   const budget = settings.monthlyBudget
+  const untracked = budget !== null && month.spent.cost === 0 && month.spent.unpricedTokens > 0
+  const gauge = budget !== null && month.level !== 'none' && !untracked ? { max: budget, level: month.level } : null
   const block = snapshot.blocks.find((b) => b.active && Date.parse(b.end) > now.getTime())
   const usage = block && blockUsage(block, blockLimit(snapshot.blocks, settings.blockTokenLimit))
   const share = cacheShare(addTotals(groupByAgent(daily).map((g) => g.totals)))
@@ -145,11 +147,12 @@ function Readings({ onSettings }: { onSettings(): void }) {
         <p className="reading"><Cost of={todayTotals} /></p>
         <p className="note">{todayTotals.tokens ? `${formatTokens(todayTotals.tokens)} tokens${agent ? ` with ${agentName(agent)}` : ''} so far` : 'Nothing used yet'}</p>
       </div>
-      <div className={budget !== null ? 'reading-budget' : undefined}>
+      <div className={gauge ? 'reading-budget' : undefined}>
         <div>
           <h2>This month{agent ? ', all agents' : ''}</h2>
           <p className="reading"><Cost of={month.spent} /></p>
-          {budget !== null && month.share !== null && (
+          {untracked && <p className="note">Your {formatUsd(budget)} budget cannot be tracked, because the models you used this month have no price.</p>}
+          {budget !== null && month.share !== null && !untracked && (
             <p className={`note level-${month.level}`}>
               {month.level === 'over' ? `Over your ${formatUsd(budget)} budget` : `${month.spent.unpricedTokens ? 'At least ' : ''}${limitPercent(month.share)} of your ${formatUsd(budget)} budget${month.level === 'warn' ? ', so it is nearly used up' : ''}`}
             </p>
@@ -157,8 +160,8 @@ function Readings({ onSettings }: { onSettings(): void }) {
           {month.forecast !== null && <p className="note">Heading for {month.spent.unpricedTokens ? 'at least' : 'about'} {formatUsd(month.forecast)} by the end of the month</p>}
           {budget === null && <button type="button" className="link-button" onClick={onSettings}>Set a monthly budget</button>}
         </div>
-        {budget !== null && month.level !== 'none' && (
-          <GaugeChart value={month.spent.cost} max={budget} partial={month.spent.unpricedTokens > 0} label="Monthly budget used" format={formatUsd} level={month.level} theme={theme} />
+        {gauge && (
+          <GaugeChart value={month.spent.cost} max={gauge.max} partial={month.spent.unpricedTokens > 0} label="Monthly budget used" format={formatUsd} level={gauge.level} theme={theme} />
         )}
       </div>
       {block && (

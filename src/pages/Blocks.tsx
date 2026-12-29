@@ -4,13 +4,14 @@ import { useApp } from '../state.tsx'
 import { BlockTimeline, ChartCard, GaugeChart } from '../charts/index.ts'
 import { blockLimit, blockUsage } from '../lib/blocks.ts'
 import { formatCost, formatTokens, formatUsd } from '../lib/money.ts'
+import { addTotals } from '../lib/money.ts'
 import type { Totals } from '../lib/money.ts'
 import { filterBlocks } from '../lib/select.ts'
 import { NoClaudeData } from '../components/ClaudeOnly.tsx'
 import { DataTable, usageColumns } from '../components/DataTable.tsx'
 import type { Column } from '../components/DataTable.tsx'
 import { NoUsage, savedNote } from '../components/usage.tsx'
-import { Cost, csvTime, Figures, metricFormat, PageHead, Panel, limitPercent, SavedTag, timeLabel } from '../components/ui.tsx'
+import { Cost, csvTime, Figures, metricFormat, noPriceText, PageHead, Panel, limitPercent, SavedTag, timeLabel } from '../components/ui.tsx'
 import { CostMethodNote } from './Projects.tsx'
 
 const totalsOf = (b: BlockRow): Totals => ({
@@ -55,7 +56,7 @@ export function Blocks() {
             <>
               <ChartCard title="When you worked, and how much you used" fileName="blocks"
                 caption={`Each bar is one block, and taller bars ${metric === 'cost' ? 'cost more' : 'used more tokens'}${metric === 'tokens' && limit !== null ? '. The line is your token limit' : ''}.${metric === 'cost' && blocks.some((b) => !b.costComplete) ? ' Some models have no price, so real costs are higher.' : ''} Select a block for its figures.`}
-                table={{ headers: ['Started', 'Last used', 'Tokens', 'Estimated API cost'], rows: blocks.map((b) => [timeLabel(b.start, tz, 'numeric'), timeLabel(b.actualEnd ?? b.end, tz, 'numeric'), b.total, formatCost(totalsOf(b))]) }}>
+                table={{ headers: ['Started', 'Last used', 'Tokens', 'Estimated API cost'], rows: blocks.map((b) => [timeLabel(b.start, tz, 'numeric'), timeLabel(b.actualEnd ?? b.end, tz, 'numeric'), b.total, formatCost(totalsOf(b))]) }} emptyText={noPriceText(addTotals(blocks.map(totalsOf)), metric)}>
                 <BlockTimeline timezone={tz} theme={theme} format={metricFormat(metric)} limit={metric === 'tokens' ? limit : null} onSelect={(id) => setSelected({ id })} selected={picked?.id ?? null}
                   blocks={blocks.map((b) => ({ id: b.id, start: b.start, end: b.end, value: value(b), active: b.active }))} />
               </ChartCard>

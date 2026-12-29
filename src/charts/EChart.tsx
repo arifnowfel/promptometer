@@ -21,7 +21,7 @@ echarts.use([
   VisualMapComponent, LabelLayout, UniversalTransition, CanvasRenderer,
 ])
 
-export interface CardContextValue { title: string; register(chart: EChartsType): () => void }
+export interface CardContextValue { title: string; register(chart: EChartsType): () => void; emptyText?: string }
 /** Lets a ChartCard name the charts inside it and export them as PNG. */
 export const CardContext = createContext<CardContextValue | null>(null)
 
@@ -49,9 +49,10 @@ export interface EChartProps {
 }
 
 export function EChart(props: EChartProps) {
+  const card = useContext(CardContext)
   // Separate component, so that leaving the empty state creates a fresh chart.
   return props.empty
-    ? <div className="chart-empty" role="status">Nothing to show for this selection.</div>
+    ? <div className="chart-empty" role="status">{card?.emptyText ?? 'Nothing to show for this selection.'}</div>
     : <LiveChart {...props} />
 }
 

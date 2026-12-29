@@ -8,20 +8,21 @@ import { periodLabel } from '../lib/dates.ts'
 import type { PeriodUnit } from '../lib/dates.ts'
 import { groupByModel, groupByPeriod, seriesBy } from '../lib/group.ts'
 import type { Group } from '../lib/group.ts'
-import { cacheShare, formatCost, formatTokens, formatUsd } from '../lib/money.ts'
+import { addTotals, cacheShare, formatCost, formatTokens, formatUsd } from '../lib/money.ts'
 import type { Totals } from '../lib/money.ts'
 import { expandToPeriods } from '../lib/select.ts'
 import { DataTable, usageColumns } from './DataTable.tsx'
 import type { Column } from './DataTable.tsx'
-import { Cost, metricFormat, metricOf, metricText, percent, rangeLabel, SavedTag } from './ui.tsx'
+import { sessionScope } from './route.ts'
+import { Cost, metricFormat, metricOf, metricText, noPriceText, percent, rangeLabel, SavedTag } from './ui.tsx'
 
 const totalsOf = (g: Group) => g.totals
 
-/** Opens the sessions last used in one day, week or month. */
+/** Opens the sessions last used in one day, week or month, for the agent, model or project of the current page. */
 export function useOpenPeriod() {
-  const { go, settings } = useApp()
+  const { go, route, settings } = useApp()
   return (day: string, unit: PeriodUnit) =>
-    go({ page: 'sessions', id: null, preset: 'custom', custom: expandToPeriods({ from: day, to: day }, unit, settings.weekStart) })
+    go({ ...sessionScope(route), page: 'sessions', id: null, preset: 'custom', custom: expandToPeriods({ from: day, to: day }, unit, settings.weekStart) })
 }
 
 export function UsageTrend({ rows, title, caption, fileName, by, unit = 'day', actions }: {
@@ -65,7 +66,7 @@ export function UsageTrend({ rows, title, caption, fileName, by, unit = 'day', a
   }, [periods, series, rows, unit, weekStart, by, metric, theme, models])
   return (
     <ChartCard title={title} caption={`${caption} Select a ${unit} to see its sessions.`} fileName={fileName} actions={actions}
-      table={table}>
+      table={table} emptyText={noPriceText(addTotals(groupByModel(rows).map(totalsOf)), metric)}>
       <TrendChart labels={labels} kind={unit === 'day' && periods.length > 14 ? 'area' : 'bar'} format={metricFormat(metric)} theme={theme}
         series={lines} partial={partial}
         onSelect={(i) => { if (periods[i]) openPeriod(periods[i], unit) }} />
@@ -148,11 +149,13 @@ export function savedNote(rows: { fromHistory: boolean }[]) {
 
 export function NoUsage({ what = 'usage' }: { what?: string }) {
   const { askedRange, route, link } = useApp()
+  const agent = route.page !== 'projects' && route.page !== 'blocks' ? route.agent : null
   return (
     <section className="message">
       <h2>No {what} in these dates</h2>
-      <p>Nothing was recorded for {route.agent && route.page !== 'projects' && route.page !== 'blocks' ? agentName(route.agent) : 'any agent'} from {rangeLabel(askedRange)}.</p>
-      <p><a className="button" href={link({ preset: 'all', custom: null, agent: null, id: null, model: null })}>Show all time</a></p>
+      <p>Nothing was recorded for {agent ? agentName(agent) : 'any agent'} from {rangeLabel(askedRange)}.</p>
+      {route.preset !== 'all' ? <p><a className="button" href={link({ preset: 'all', custom: null })}>Show all time</a></p>
+        : agent && <p><a className="button" href={link({ agent: null })}>Show all agents</a></p>}
     </section>
   )
 }

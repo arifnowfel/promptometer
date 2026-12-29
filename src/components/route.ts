@@ -16,6 +16,8 @@ export interface Route extends Filters {
   /** agent ID, or refOf() of a project or session */
   id: string | null
   model: string | null
+  /** Sessions only: refOf() of the project to show */
+  project: string | null
   /** Trends only */
   unit: PeriodUnit
   /** Trends only */
@@ -42,6 +44,7 @@ export function parseHash(hash: string): Route {
     page: PAGES.find((p) => p === page) ?? 'overview',
     id: id ? decode(id) : null,
     model: params.get('model'),
+    project: page === 'sessions' ? params.get('project') : null,
     unit: (['week', 'month'] as const).find((u) => u === params.get('unit')) ?? 'day',
     by: params.get('by') === 'model' ? 'model' : 'agent',
     preset: custom ? 'custom' : (known ?? '30d'),
@@ -58,10 +61,17 @@ export function toHash(r: Route): string {
   if (r.agent) params.set('agent', r.agent)
   if (r.metric !== 'cost') params.set('metric', r.metric)
   if (r.model) params.set('model', r.model)
+  if (r.page === 'sessions' && r.project) params.set('project', r.project)
   if (r.page === 'trends' && r.unit !== 'day') params.set('unit', r.unit)
   if (r.page === 'trends' && r.by !== 'agent') params.set('by', r.by)
   const query = params.toString()
   return `#/${r.page}${r.id ? `/${encodeURIComponent(r.id)}` : ''}${query ? `?${query}` : ''}`
+}
+
+/** What the current page is about, as filters for Sessions. */
+export function sessionScope({ page, id, agent, model }: Route): Pick<Route, 'agent' | 'model' | 'project'> {
+  if (page === 'projects' && id) return { agent: null, model: null, project: id }
+  return { agent: page === 'agents' && id ? id : agent, model: page === 'models' ? model : null, project: null }
 }
 
 /** Short code for a project or session, so the address and browser history never hold its real name. */

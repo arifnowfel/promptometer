@@ -1,3 +1,6 @@
+; Runs KeepSettingsOnUpgrade, in installer-english.nsh, when the window opens.
+!define MUI_CUSTOMFUNCTION_GUIINIT KeepSettingsOnUpgrade
+
 ; Removes what Tauri leaves behind, and the saved history only if the person asked for that.
 ; Without that box ticked the history is kept, so say where it is.
 !macro NSIS_HOOK_POSTUNINSTALL

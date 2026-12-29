@@ -40,7 +40,7 @@ const MAX_ROWS = 1000
 
 const cellText = (cell: string | number) => (typeof cell === 'number' ? cell.toLocaleString('en-US', { maximumFractionDigits: 4 }) : cell)
 
-export function ChartCard({ title, caption, children, table, fileName, actions }: ChartCardProps) {
+export function ChartCard({ title, caption, children, table, fileName, actions, emptyText }: ChartCardProps) {
   const [charts, setCharts] = useState<EChartsType[]>([])
   const [wantsTable, setWantsTable] = useState(false)
   const asTable = wantsTable && !!table
@@ -48,7 +48,7 @@ export function ChartCard({ title, caption, children, table, fileName, actions }
     setCharts((list) => [...list, chart])
     return () => setCharts((list) => list.filter((c) => c !== chart))
   }, [])
-  const context = useMemo(() => ({ title, register }), [title, register])
+  const context = useMemo(() => ({ title, register, emptyText }), [title, register, emptyText])
 
   // Spreadsheets can add up 1234.5, but not "$1,234.50".
   const csvCell = (cell: string | number) => (typeof cell === 'string' && /^\$[\d,]+(\.\d+)?$/.test(cell) ? Number(cell.replace(/[$,]/g, '')) : cell)

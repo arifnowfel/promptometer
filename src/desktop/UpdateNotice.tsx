@@ -2,18 +2,28 @@ import { useEffect, useState } from 'react'
 import { invoke } from './host.ts'
 
 const DAY = 86_400_000
+const RETRY = 5 * 60_000
 const PAGE = 'https://github.com/arifnowfel/promptometer/releases/latest'
 
-/** Looks for a newer version at the start and once a day. Installs it only when asked. */
+/** Looks for a newer version at the start and once a day, and again soon when that fails. Installs it only when asked. */
 export function UpdateNotice() {
   const [version, setVersion] = useState<string | null>(null)
   const [state, setState] = useState<'found' | 'installing' | 'failed'>('found')
 
   useEffect(() => {
-    // Without internet there is nothing to say; the next check may work.
-    const check = () => { invoke<string | null>('check_update').then(setVersion).catch(console.error) }
+    let lastSuccess = -Infinity
+    let busy = false
+    // Without internet, as often just after signing in, there is nothing to say; the next check may work.
+    const check = () => {
+      if (busy || Date.now() - lastSuccess < DAY) return
+      busy = true
+      invoke<string | null>('check_update')
+        .then((found) => { lastSuccess = Date.now(); setVersion(found) })
+        .catch(console.error)
+        .finally(() => { busy = false })
+    }
     check()
-    const timer = setInterval(check, DAY)
+    const timer = setInterval(check, RETRY)
     return () => clearInterval(timer)
   }, [])
 
@@ -37,7 +47,7 @@ export function UpdateNotice() {
         </span>
         <span className="notice-buttons">
           <button type="button" className="button small" onClick={install} disabled={state === 'installing'}>{state === 'failed' ? 'Try again' : 'Update now'}</button>
-          {state !== 'installing' && <button type="button" className="button small" onClick={() => setVersion(null)}>Later</button>}
+          {state !== 'installing' && <button type="button" className="button small" onClick={() => { setVersion(null); setState('found') }}>Later</button>}
         </span>
       </p>
     </div>

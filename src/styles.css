@@ -56,8 +56,8 @@ main:focus-visible, h1:focus-visible, h2:focus-visible { outline: none; }
 
 /* Controls */
 .button { padding: 6px 12px; background: var(--surface); border: 1px solid var(--control); border-radius: 4px; font-size: 14px; line-height: 1.4; color: var(--text); text-decoration: none; cursor: pointer; white-space: nowrap; }
-.button:hover:not(:disabled) { background: var(--surface-2); border-color: var(--text-muted); }
-.button:disabled { color: var(--text-muted); cursor: default; }
+.button:hover:not(:disabled, [aria-disabled='true']) { background: var(--surface-2); border-color: var(--text-muted); }
+.button:disabled, .button[aria-disabled='true'] { color: var(--text-muted); cursor: default; }
 .button.small { padding: 3px 10px; font-size: 13px; }
 .button.primary, .button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .button.primary:hover:not(:disabled), .button[aria-pressed='true']:hover:not(:disabled) { background: var(--accent); filter: brightness(1.1); }
@@ -90,18 +90,27 @@ nav a:focus-visible { outline-offset: -3px; }
   html { scroll-padding-top: 16px; }
   .topbar { position: static; }
 }
-@media (max-width: 1000px) { .topbar-row:first-child { padding-bottom: 10px; } }
+@media (max-width: 1000px) {
+  .topbar-row:first-child { padding-bottom: 10px; }
+  .topbar-row { gap: 8px; }
+  .topbar-row > .button { padding: 6px 8px; }
+  .brand { margin-right: 0; }
+  nav a { padding: 15px 6px 12px; }
+}
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 1440px; margin: 0 auto; padding: 24px 24px 48px; }
 .start { min-height: 80vh; place-content: center; justify-items: start; max-width: 60ch; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: stretch; }
 .halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .wide-left { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 @media (max-width: 1180px) { .split { grid-template-columns: minmax(0, 1fr) 280px; } }
+@media (max-width: 1000px) { .split, .halves { grid-template-columns: minmax(0, 1fr); } }
 
 .page-head { display: grid; gap: 4px; justify-items: start; }
 .page-head p { color: var(--text-muted); }
 .back { font-size: 14px; }
-.page-tools { display: flex; gap: 12px; }
+.page-tools { display: flex; flex-wrap: wrap; gap: 12px; }
+.page-tools a { position: relative; display: flex; max-width: 100%; white-space: pre; }
+.page-tools a .clip { min-width: 0; }
 .search { width: min(440px, 100%); }
 .panel, .message, .chart-card { min-width: 0; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
 .panel { display: flex; flex-direction: column; gap: 14px; }
@@ -236,5 +245,17 @@ td.num { white-space: nowrap; }
 .dialog-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin: 0 -28px; padding: 14px 28px; background: var(--surface); border-top: 1px solid var(--border); }
 .dialog-foot .notice { width: 100%; margin: 0; }
 .version { margin-right: auto; color: var(--text-muted); font-size: 13px; }
+
+/* Windows contrast themes replace every background, so keep the ones that carry data and mark selections. */
+@media (forced-colors: active) {
+  .swatch, .bar span, .meter-bar span, .chart-tip-key, .spark { forced-color-adjust: none; }
+  .meter-scale { forced-color-adjust: none; --text-muted: CanvasText; --border: CanvasText; }
+  /* Charts take their text colours from the app's theme, so they need its background too. */
+  .chart-box { forced-color-adjust: none; background: var(--surface); }
+  nav a { border-bottom-color: Canvas; }
+  nav a[aria-current], .segmented button[aria-pressed='true'], .button[aria-pressed='true'], .chart-button[aria-pressed='true'] {
+    forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText;
+  }
+}
 
 @media print { .topbar, .chart-actions { display: none; } }

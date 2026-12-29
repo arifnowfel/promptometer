@@ -78,6 +78,20 @@ test('a session keeps its saved project when the Claude report is missing', () =
   expect(history.read('sessions', '').rows).toEqual([session(12, 'shop')])
 })
 
+test('a session without a time is kept, and a time already known is not lost', () => {
+  const s = (lastActivity: string | null): SessionRow => ({ id: 's', agent: 'gemini', lastActivity, firstActivity: null, project: null, models: [model(5)], fromHistory: false })
+  history.merge('sessions', '', [s(null)], true)
+  expect(history.read('sessions', '').rows).toEqual([s(null)])
+  history.merge('sessions', '', [s('2026-01-02T03:04:05Z')], true)
+  history.merge('sessions', '', [s(null)], true)
+  expect(history.read('sessions', '').rows[0]!.lastActivity).toBe('2026-01-02T03:04:05Z')
+})
+
+test('an unreadable saved time counts as missing', () => {
+  saved.set('sessions|', { savedAt: null, rows: [{ key: 'a|s', live: true, data: JSON.stringify({ id: 's', agent: 'a', lastActivity: 'unknown', firstActivity: null, project: null, models: [model(5)], fromHistory: false }) }] })
+  expect(history.read('sessions', '').rows[0]!.lastActivity).toBe(null)
+})
+
 test('of overlapping blocks the one with more tokens stays', () => {
   const saved = block('2026-01-01T00:00:00.000Z', 10)
   history.merge('blocks', '5', [saved], true)

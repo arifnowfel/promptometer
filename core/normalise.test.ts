@@ -31,6 +31,15 @@ test('joins a session that was used in two folders', () => {
   ])
 })
 
+test('keeps everything when an agent gives its sessions no time', () => {
+  const session = (agent: string, metadata?: object) => ({ agent, period: agent, ...(metadata && { metadata }), ...row([m('a', 5, 1)], 10) })
+  const { daily, sessions } = normaliseUsage({ ...usage(row([m('a', 5, 1)], 10)), session: [
+    session('gemini'), session('amp', { credits: 1 }), session('odd', { lastActivity: 'unknown' }), session('claude', { lastActivity: '2026-01-02T03:04:05Z' }),
+  ] })
+  expect(daily).toHaveLength(1)
+  expect(sessions.map(s => s.lastActivity)).toEqual([null, null, null, '2026-01-02T03:04:05Z'])
+})
+
 test('marks missing prices, and tokens at zero cost, as unpriced', () => {
   expect(models(row([m('a', 5, 0, { missingPricing: true }), m('b', 5, 0), m('c', 0, 0), m('d', 5, 2)], 30)).map(x => x.priced))
     .toEqual([false, false, true, true])
@@ -44,20 +53,20 @@ test('model totals add up to the total ccusage reports', () => {
 })
 
 test('reads Claude sessions and projects', () => {
-  expect(normaliseClaudeSessions({ sessions: [{ sessionId: 's', firstActivity: 'x', projectPath: 'p' }] }))
-    .toEqual([{ id: 's', firstActivity: 'x', project: 'p' }])
+  expect(normaliseClaudeSessions({ sessions: [{ sessionId: 's', firstActivity: '2026-01-02T03:04:05Z', projectPath: 'p' }, { sessionId: 't', projectPath: 'p' }] }))
+    .toEqual([{ id: 's', firstActivity: '2026-01-02T03:04:05Z', project: 'p' }, { id: 't', firstActivity: null, project: 'p' }])
   expect(normaliseProjects({ projects: { '<b>': [{ date: '2026-01-02', project: '<b>', ...row([m('a', 5, 1)], 10) }] } }))
     .toMatchObject([{ date: '2026-01-02', project: '<b>', fromHistory: false }])
 })
 
 test('reads blocks and drops gaps', () => {
   const block = {
-    id: 'b', startTime: 's', endTime: 'e', actualEndTime: 'a', isActive: true, isGap: false, models: ['m'], totalTokens: 10, costUSD: 2,
+    id: 'b', startTime: '2026-01-02T00:00:00Z', endTime: '2026-01-02T05:00:00Z', actualEndTime: 'unreadable', isActive: true, isGap: false, models: ['m'], totalTokens: 10, costUSD: 2,
     tokenCounts: { inputTokens: 1, outputTokens: 2, cacheCreationInputTokens: 3, cacheReadInputTokens: 4 },
     burnRate: { costPerHour: 5, tokensPerMinute: 6 }, projection: { remainingMinutes: 7, totalCost: 8, totalTokens: 9 },
   }
   expect(normaliseBlocks({ blocks: [block, { isGap: true }] })).toEqual([{
-    id: 'b', start: 's', end: 'e', actualEnd: 'a', active: true, models: ['m'], input: 1, output: 2, cacheCreate: 3, cacheRead: 4,
+    id: 'b', start: '2026-01-02T00:00:00Z', end: '2026-01-02T05:00:00Z', actualEnd: null, active: true, models: ['m'], input: 1, output: 2, cacheCreate: 3, cacheRead: 4,
     total: 10, cost: 2, costComplete: true, burn: { costPerHour: 5, tokensPerMinute: 6 },
     projection: { remainingMinutes: 7, cost: 8, tokens: 9 }, fromHistory: false,
   }])

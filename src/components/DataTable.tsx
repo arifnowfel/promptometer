@@ -26,15 +26,19 @@ interface Props<T> {
   fileName: string
   expand?(row: T): ReactNode
   expandLabel?(row: T): string
+  /** keeps the sort and the number of rows outside the table, so they outlast it */
+  view?: readonly [TableView | null, (view: TableView) => void]
 }
+export interface TableView { sort: { key: string; down: boolean }; shown: number }
 
 const PAGE = 50
 /** Session 2 comes before Session 10. */
 const collator = new Intl.Collator('en-US', { numeric: true })
 
-export function DataTable<T>({ label, rows, columns, rowKey, initialSort, fileName, expand, expandLabel }: Props<T>) {
-  const [sort, setSort] = useState(initialSort)
-  const [shown, setShown] = useState(PAGE)
+export function DataTable<T>({ label, rows, columns, rowKey, initialSort, fileName, expand, expandLabel, view }: Props<T>) {
+  const own = useState<TableView | null>(null)
+  const [saved, setView] = view ?? own
+  const { sort, shown } = saved ?? { sort: initialSort, shown: PAGE }
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
 
   const sorted = useMemo(() => {
@@ -74,7 +78,7 @@ export function DataTable<T>({ label, rows, columns, rowKey, initialSort, fileNa
                 return (
                   <th key={c.key} className={c.numeric ? 'num' : undefined}
                     aria-sort={active ? (sort.down ? 'descending' : 'ascending') : undefined}>
-                    <button type="button" onClick={() => setSort({ key: c.key, down: active ? !sort.down : Boolean(c.numeric) })}>
+                    <button type="button" onClick={() => setView({ sort: { key: c.key, down: active ? !sort.down : Boolean(c.numeric) }, shown })}>
                       {c.label}<span className="sort-mark" aria-hidden="true">{active ? (sort.down ? '▾' : '▴') : ''}</span>
                     </button>
                   </th>
@@ -111,7 +115,7 @@ export function DataTable<T>({ label, rows, columns, rowKey, initialSort, fileNa
       <div className="table-foot">
         <span>{sorted.length > shown ? `Showing ${shown} of ${sorted.length.toLocaleString('en-US')} rows` : `${sorted.length.toLocaleString('en-US')} ${sorted.length === 1 ? 'row' : 'rows'}`}</span>
         {sorted.length > shown && (
-          <button type="button" className="button small" onClick={() => setShown(shown + PAGE)}>Show {Math.min(PAGE, sorted.length - shown)} more</button>
+          <button type="button" className="button small" onClick={() => setView({ sort, shown: shown + PAGE })}>Show {Math.min(PAGE, sorted.length - shown)} more</button>
         )}
         <button type="button" className="button small push" onClick={download} disabled={sorted.length === 0}>Download CSV</button>
       </div>

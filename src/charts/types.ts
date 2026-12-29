@@ -16,6 +16,8 @@ export interface ChartCardProps {
   /** without extension */
   fileName: string
   actions?: ReactNode
+  /** why there is nothing to draw, when the card knows */
+  emptyText?: string
 }
 
 export interface TrendSeries { name: string; color: string; values: number[] }

@@ -28,7 +28,7 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
   const { settings, snapshot, tz, saveSettings, clearHistory } = useApp()
   const dialog = useRef<HTMLDialogElement>(null)
   // Compare with the settings at opening, so a change made in another tab meanwhile is not undone.
-  const [initial] = useState(settings)
+  const [initial, setInitial] = useState(settings)
   const [draft, setDraft] = useState(settings)
   /** A save is running. Closing now would hide its failure. */
   const working = useRef(false)
@@ -84,12 +84,17 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
       setBusy(false)
     }
   }
-  /** App only: these two are kept outside Settings. */
+  /** App only: these two are kept outside Settings. Tries both, and returns what went wrong. */
   const saveDesktop = async () => {
+    const problems: string[] = []
     const shell = await import('../desktop/shell.ts')
     if (autostart && autostart.wanted !== autostart.now) {
-      await shell.setAutostart(autostart.wanted)
-      setAutostart({ now: autostart.wanted, wanted: autostart.wanted })
+      try {
+        await shell.setAutostart(autostart.wanted)
+        setAutostart({ now: autostart.wanted, wanted: autostart.wanted })
+      } catch (e) {
+        problems.push((e as Error).message)
+      }
     }
     if (tray !== trayOn()) {
       setTrayOn(tray)
@@ -97,13 +102,20 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
         await shell.updateTray(tray, snapshot.daily, new Date(), tz)
       } catch {
         setTrayOn(!tray)
-        throw new Error('The tray icon could not be changed. Restart Promptometer, then try again.')
+        problems.push('The tray icon could not be changed. Restart Promptometer, then try again.')
       }
     }
+    return problems
   }
   const save = () => attempt(async () => {
-    if (inApp) await saveDesktop()
-    if (Object.keys(changes).length) await saveSettings(changes)
+    const changed = Object.keys(changes).length > 0
+    if (changed) await saveSettings(changes)
+    const problems = inApp ? await saveDesktop() : []
+    if (!problems.length) return
+    // The settings file is saved by now, so trying again must not save or confirm it again.
+    setInitial(wanted)
+    setStep('form')
+    throw new Error(`${problems.join(' ')}${changed ? ' Your other settings were saved.' : ''}`)
   })
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -148,7 +160,7 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
           <fieldset>
             <legend>Money</legend>
             <Field label="Monthly budget in US dollars" help={`Leave empty for no budget. You get a warning at 80% and again at 100%${inApp ? ', also as a Windows notification' : ''}.`}>
-              <input type="number" min="0.01" step="0.01" value={budget} placeholder="No budget" onChange={(e) => setBudget(e.target.value)} />
+              <input type="number" min="0.01" max="1000000000" step="0.01" value={budget} placeholder="No budget" onChange={(e) => setBudget(e.target.value)} />
             </Field>
             <Field label="Prices" help="Current prices are downloaded by ccusage. Built-in prices work offline but miss newer models, so costs can be too low.">
               <select value={draft.priceSource} onChange={(e) => set('priceSource', e.target.value as Settings['priceSource'])}>

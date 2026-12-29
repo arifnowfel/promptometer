@@ -192,7 +192,7 @@ Yes, the Windows app has these settings:
 
 Promptometer looks for a new version when it starts and once a day, and shows a notice when there is one. Nothing is installed until you select **Update now**. Your history and settings are kept.
 
-Version 0.1.0 cannot do this yet, so install the newer version over it once.
+Version 0.1.0 cannot do this yet, so install the newer version over it once. If the installer asks, choose "Install over it and keep my settings".
 </details>
 
 <details>

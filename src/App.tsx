@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useApp } from './state.tsx'
 import { agentName } from './lib/agents.ts'
+import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { Notices } from './components/Notices.tsx'
 import { SettingsDialog } from './components/SettingsDialog.tsx'
 import { PAGE_NAMES, TopBar } from './components/TopBar.tsx'
@@ -17,7 +18,7 @@ const DesktopTasks = import.meta.env.MODE === 'app' ? lazy(async () => ({ defaul
 const DesktopUpdate = import.meta.env.MODE === 'app' ? lazy(async () => ({ default: (await import('./desktop/UpdateNotice.tsx')).UpdateNotice })) : null
 
 export function App() {
-  const { route, snapshot, reading, error } = useApp()
+  const { route, snapshot, reading, error, link } = useApp()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const { page, id, model } = route
 
@@ -49,15 +50,15 @@ export function App() {
         {DesktopUpdate && <Suspense><DesktopUpdate /></Suspense>}
         <Notices />
         {empty || missing ? <Empty reading={reading} failed={failed} /> : (
-          <>
+          <ErrorBoundary address={link({})}>
             {page === 'overview' && <Overview onSettings={() => setSettingsOpen(true)} />}
             {page === 'trends' && <Trends />}
             {page === 'agents' && <Agents key={id} />}
             {page === 'models' && <Models />}
-            {page === 'sessions' && <Sessions key={id} />}
+            {page === 'sessions' && <Sessions />}
             {page === 'projects' && <Projects key={id} />}
             {page === 'blocks' && <Blocks />}
-          </>
+          </ErrorBoundary>
         )}
       </main>
       <footer className="footer">Developed by: Arif Ahmed Nowfel, 2026</footer>

@@ -198,8 +198,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const min = (values: string[]) => values.reduce<string | null>((low, v) => (low === null || v < low ? v : low), null)
     // The 8 most used models come first, since those get a colour of their own.
     const mostUsed = groupByModel(daily).sort((a, b) => b.totals.tokens - a.totals.tokens).slice(0, 8).map((g) => g.key).sort()
-    const firstTime = min([...sessions.map((s) => s.lastActivity), ...blocks.map((b) => b.start)])
-    const bySessionAge = oldest(sessions, (s) => `${s.firstActivity ?? s.lastActivity} ${s.id}`)
+    const firstTime = min([...sessions.map((s) => s.lastActivity).filter((t) => t !== null), ...blocks.map((b) => b.start)])
+    const bySessionAge = oldest(sessions, (s) => `${s.firstActivity ?? s.lastActivity ?? 'undated'} ${s.id}`)
     return {
       tz: meta.timezone,
       agents: unique([...daily.map((r) => r.agent), ...sessions.map((r) => r.agent)]),

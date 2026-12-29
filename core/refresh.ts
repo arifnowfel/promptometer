@@ -78,7 +78,7 @@ export function createRefresher(host: Host, settings: SettingsStore, timeoutMs =
     const claude = new Map<string, ClaudeSession>()
     for (const s of claudeSessions.data ?? []) {
       const other = claude.get(s.id) // the same session in another folder
-      claude.set(s.id, other && other.firstActivity < s.firstActivity ? { ...s, firstActivity: other.firstActivity } : s)
+      claude.set(s.id, other?.firstActivity && (!s.firstActivity || other.firstActivity < s.firstActivity) ? { ...s, firstActivity: other.firstActivity } : s)
     }
     const sessions = usage.data?.sessions.map(row => {
       const extra = row.agent === 'claude' ? claude.get(row.id) : undefined
@@ -110,9 +110,11 @@ export function createRefresher(host: Host, settings: SettingsStore, timeoutMs =
     const wanted = wantedBy(p)
     const clearedBefore = timesCleared
     let stored = wanted.map(() => EMPTY)
+    let saving: ReportChange[] = []
     const saveOnce = async (): Promise<'saved' | 'changed' | 'nothing'> => {
       stored = await host.loadHistory(wanted)
       const changes = KINDS.map((kind, i) => merge(kind, stored[i]!)).filter(change => change !== null)
+      saving = changes
       return changes.length === 0 ? 'nothing' : host.saveHistory(changes)
     }
     try {
@@ -127,14 +129,15 @@ export function createRefresher(host: Host, settings: SettingsStore, timeoutMs =
         if (result === 'saved') break
         if (attempt === SAVE_ATTEMPTS) throw new Error('other copies kept saving')
       }
-      unsaved.clear()
+      for (const change of saving) unsaved.delete(nameOf(change))
     } catch (error) {
       console.error('History could not be saved:', error)
       if (timesCleared !== clearedBefore) stored = wanted.map(() => EMPTY)
       wanted.forEach((report, i) => {
         const before = unsaved.get(nameOf(report)) ?? stored[i]!
         const change = merge(report.kind, before)
-        unsaved.set(nameOf(report), change ? applyChange(before, change) : before)
+        // A report that failed has nothing to keep; its saved rows are still in the file.
+        if (change) unsaved.set(nameOf(report), applyChange(before, change))
       })
     }
   }
@@ -160,7 +163,7 @@ export function createRefresher(host: Host, settings: SettingsStore, timeoutMs =
     const days = readRows('daily', daily)
     const { errors, pricingFallback, claudeSessionsAt } = last.key === p.key ? last : NOTHING_RUN
     const status = (name: ReportName, lastSuccess: string | null): ReportStatus => ({ ok: errors[name] === null, error: errors[name], lastSuccess })
-    const writeError = unsaved.size > 0 && 'New usage could not be saved to your history. It is shown here, but will be lost if the logs are deleted. Close other copies of Promptometer and check for free disk space.'
+    const writeError = wanted.some(report => unsaved.has(nameOf(report))) && 'New usage could not be saved to your history. It is shown here, but will be lost if the logs are deleted. Close other copies of Promptometer and check for free disk space.'
     return {
       daily: days,
       sessions: readRows('sessions', sessions),

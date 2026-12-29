@@ -30,6 +30,10 @@ export const csvTime = (iso: string, timeZone: string) => new Date(iso).toLocale
 export const unpricedNote = (t: Totals, metric: Metric) =>
   metric === 'cost' && t.unpricedTokens > 0 ? ` Prices are missing for ${formatTokens(t.unpricedTokens)} tokens, so the real cost is higher.` : ''
 
+/** Shown in place of a cost chart when nothing in it has a price. */
+export const noPriceText = (t: Totals, metric: Metric) =>
+  metric === 'cost' && t.cost === 0 && t.unpricedTokens > 0 ? 'These models have no price, so there is no cost to show. Select Tokens at the top to see your use.' : undefined
+
 export function Cost({ of: t }: { of: Totals }) {
   const unpriced = t.unpricedTokens > 0
   return (

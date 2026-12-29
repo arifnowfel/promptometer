@@ -23,6 +23,7 @@ export function fakeReport(args, mode = 'normal') {
     copilot: [['gpt-6-mini', 0.5]],
     antigravity: [['gemini-mystery', null]],
     newagent: [['brand-new-model', 2]],
+    ...(mode === 'undated' && { gemini: [['gemini-3-pro', 2]] }), // ccusage gives its sessions no time
   }
   const PROJECTS = ['sample-shop', 'sample-blog', '=<b>x</b>,"q"']
 
@@ -137,7 +138,7 @@ export function fakeReport(args, mode = 'normal') {
         agents: groupBy(list, e => e.agent).map(([agent, own]) => ({ agent, ...usage(own) })),
       })),
       session: groupBy(events, e => e.session).map(([period, list]) => ({
-        agent: list[0].agent, period, ...usage(list), metadata: { lastActivity: times(list)[1] },
+        agent: list[0].agent, period, ...usage(list), ...(list[0].agent !== 'gemini' && { metadata: { lastActivity: times(list)[1] } }),
       })),
       totals: usage(events),
     }),

@@ -1,5 +1,6 @@
 import type { BlockRow, DailyRow, ProjectDayRow, SessionRow } from '../shared/types.ts'
 import type { Kind, ReportChange, StoredReport, StoredRow } from './host.ts'
+import { isDay, isTime } from './normalise.ts'
 
 /*
  * How history.db holds this. server/history.ts and src-tauri must agree, because both can have the file open at once.
@@ -69,8 +70,11 @@ function parseRow(kind: Kind, data: string): Row | null {
     const row = JSON.parse(data)
     const valid = kind === 'blocks'
       ? Number.isFinite(row.total) && Array.isArray(row.models) && Date.parse(row.start) < Date.parse(row.end)
-      : Array.isArray(row.models) && row.models.every((m: { total: unknown }) => Number.isFinite(m.total))
-    return valid ? row : null
+      : Array.isArray(row.models) && row.models.every((m: { total: unknown }) => Number.isFinite(m.total)) && (kind === 'sessions' || isDay(row.date))
+    if (!valid) return null
+    // The page cannot draw an unreadable time, so treat it as missing.
+    for (const field of ['lastActivity', 'firstActivity', 'actualEnd']) if (field in row && !isTime(row[field])) row[field] = null
+    return row
   } catch {
     return null
   }
@@ -120,6 +124,7 @@ function mergeRows(saved: Map<string, Stored>, fresh: Map<string, Stored>): Map<
       // Only the Claude session report has these, and it can fail on its own.
       const sessions = [next.row, old.row] as SessionRow[]
       row.project ??= sessions.find(s => s.project)?.project ?? null
+      row.lastActivity ??= sessions.find(s => s.lastActivity)?.lastActivity ?? null
       row.firstActivity ??= sessions.find(s => s.firstActivity)?.firstActivity ?? null
     }
     merged.set(key, { row, live: winner.live })

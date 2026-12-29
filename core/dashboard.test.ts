@@ -192,6 +192,38 @@ test('keeps unsaved data on screen while history is locked, even when ccusage fa
   expect(host.history.size).toBe(4)
 })
 
+test('keeps figures that could not be saved until their own report is saved', async () => {
+  const { saveHistory } = host
+  host.saveHistory = locked
+  const first = await dashboard.refresh()
+  host.saveHistory = saveHistory
+  fail = 'usage'
+  const later = await dashboard.refresh() // saves the other reports only
+  expect(later.daily).toEqual(first.daily)
+  expect(later.meta.historyError).toMatch(/could not be saved/)
+})
+
+test('saved figures come back once history is unlocked, even while their report keeps failing', async () => {
+  const before = await dashboard.refresh()
+  const { loadHistory, saveHistory } = host
+  fail = 'usage'
+  host.loadHistory = host.saveHistory = locked
+  await dashboard.refresh()
+  Object.assign(host, { loadHistory, saveHistory })
+  const after = await dashboard.refresh()
+  expect(after.daily).toEqual(before.daily)
+  expect(after.meta.historyError).toBe(null)
+})
+
+test('does not warn about unsaved figures of another timezone', async () => {
+  const { saveHistory } = host
+  host.saveHistory = locked
+  await dashboard.refresh()
+  host.saveHistory = saveHistory
+  await dashboard.putSettings({ timezone: 'Europe/London' })
+  expect((await dashboard.refresh()).meta.historyError).toBe(null)
+})
+
 test('says so when saved history cannot be read', async () => {
   host.loadHistory = locked
   const s = await dashboard.getSnapshot()

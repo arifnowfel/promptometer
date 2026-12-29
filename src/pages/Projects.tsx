@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useApp } from '../state.tsx'
 import { ChartCard, TreemapChart, TrendChart } from '../charts/index.ts'
-import { dayLabel, Figures, metricFormat, metricOf, PageHead, Panel, SavedTag, unpricedNote } from '../components/ui.tsx'
+import { dayLabel, Figures, metricFormat, metricOf, noPriceText, PageHead, Panel, SavedTag, unpricedNote } from '../components/ui.tsx'
 import { groupByPeriod, groupByProject } from '../lib/group.ts'
 import type { Group } from '../lib/group.ts'
 import { addTotals, formatCost } from '../lib/money.ts'
@@ -54,7 +54,7 @@ function ProjectList() {
     <>
       <ChartCard title={metric === 'cost' ? 'Which projects cost most?' : 'Which projects used most?'} fileName="projects"
         caption={`Bigger boxes ${metric === 'cost' ? 'cost more' : 'used more tokens'}. Select one to open it.${unpricedNote(total, metric)}`}
-        table={{ headers: ['Project', 'Tokens', 'Estimated API cost'], rows: groups.map((g) => [masker.project(g.key), g.totals.tokens, formatCost(g.totals)]) }}>
+        table={{ headers: ['Project', 'Tokens', 'Estimated API cost'], rows: groups.map((g) => [masker.project(g.key), g.totals.tokens, formatCost(g.totals)]) }} emptyText={noPriceText(total, metric)}>
         <TreemapChart theme={theme} format={metricFormat(metric)} onSelect={(key) => go({ id: refOf(key) })}
           items={groups.map((g) => ({ key: g.key, name: masker.project(g.key), value: metricOf(g.totals, metric), partial: metric === 'cost' && g.totals.unpricedTokens > 0 }))} />
       </ChartCard>
@@ -77,11 +77,11 @@ export function CostMethodNote() {
 }
 
 function ProjectDetail({ project }: { project: string | null }) {
-  const { snapshot, range, tz, masker, link, theme, settings: { weekStart }, route: { metric } } = useApp()
+  const { snapshot, range, tz, masker, link, theme, settings: { weekStart }, route: { metric, preset } } = useApp()
   const openPeriod = useOpenPeriod()
   const rows = useMemo(() => filterProjectDays(snapshot.projectDays, range).filter((r) => r.project === project), [snapshot, range, project])
   const days = useMemo(() => groupByPeriod(rows, 'day', weekStart, range), [rows, weekStart, range])
-  const sessions = useMemo(() => filterSessions(snapshot.sessions, range, null, tz).filter((s) => project !== null && s.project === project), [snapshot, range, tz, project])
+  const sessions = useMemo(() => filterSessions(snapshot.sessions, range, null, tz, preset === 'all').filter((s) => project !== null && s.project === project), [snapshot, range, tz, project, preset])
   const total = addTotals(days.map((g) => g.totals))
   const back = { href: link({ id: null }), label: 'All projects' }
   if (project === null) {
@@ -100,7 +100,7 @@ function ProjectDetail({ project }: { project: string | null }) {
           <Figures items={figuresFor(total)} />
           <ChartCard title="Day by day" fileName="project-by-day"
             caption={`${metric === 'cost' ? 'Estimated API cost' : 'Tokens'} for this project each day. Select a day to see its sessions.${unpricedNote(total, metric)}`}
-            table={{ headers: ['Day', metric === 'cost' ? 'Estimated API cost' : 'Tokens'], rows: days.map((g) => [g.key, metric === 'cost' ? formatCost(g.totals) : g.totals.tokens]) }}>
+            table={{ headers: ['Day', metric === 'cost' ? 'Estimated API cost' : 'Tokens'], rows: days.map((g) => [g.key, metric === 'cost' ? formatCost(g.totals) : g.totals.tokens]) }} emptyText={noPriceText(total, metric)}>
             <TrendChart partial={metric === 'cost' ? days.map((g) => g.totals.unpricedTokens > 0) : undefined} kind="bar" theme={theme} format={metricFormat(metric)} labels={days.map((g) => dayLabel(g.key))}
               series={[{ name: masker.project(project), color: agentColor('claude', theme), values: days.map((g) => metricOf(g.totals, metric)) }]}
               onSelect={(i) => { if (days[i]) openPeriod(days[i].key, 'day') }} />

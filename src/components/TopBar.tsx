@@ -34,7 +34,7 @@ export function TopBar({ onSettings }: { onSettings(): void }) {
         <a className="brand" href={link({ page: 'overview', id: null, model: null })}>Promptometer</a>
         <nav aria-label="Pages">
           {PAGES.map((page) => (
-            <a key={page} href={link({ page, id: null, model: null })} aria-current={page === route.page ? 'page' : undefined}>{PAGE_NAMES[page]}</a>
+            <a key={page} href={link({ page, id: null, model: null, project: null })} aria-current={page === route.page ? 'page' : undefined}>{PAGE_NAMES[page]}</a>
           ))}
         </nav>
         <button type="button" className="button push" aria-pressed={settings.privacy}
@@ -67,7 +67,7 @@ export function TopBar({ onSettings }: { onSettings(): void }) {
         <span className="updated push">
           {refreshing ? 'Updating…' : updated ? `Updated at ${new Date(updated).toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' })}` : 'Not updated yet'}
         </span>
-        <button type="button" className="button" onClick={refresh} disabled={refreshing}>Refresh</button>
+        <button type="button" className="button" onClick={refresh} aria-disabled={refreshing}>Refresh</button>
       </div>
       {privacyError && <p className="topbar-error" role="alert">Your choice to hide or show names was not saved. {privacyError}</p>}
     </div>
